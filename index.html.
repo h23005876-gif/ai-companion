@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<link rel="manifest" href="manifest.webmanifest">
+<title>AI Companion</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111318;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:18px 20px;font-weight:700;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+main{max-width:520px;margin:auto;padding:8px 16px 30px}
+.stage{height:58vh;min-height:360px;max-height:620px;background:linear-gradient(145deg,#282b35,#171922);border:1px solid #343744;border-radius:28px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+#avatar{width:100%;height:100%;object-fit:cover;display:none}
+.placeholder{text-align:center;padding:24px;color:#c5c8d2}
+.placeholder .face{font-size:76px;margin-bottom:12px}
+.tag{position:absolute;left:14px;top:14px;background:#0009;padding:8px 12px;border-radius:20px;font-size:12px}
+.controls{display:flex;gap:10px;justify-content:center;margin:16px 0}
+button{border:0;border-radius:18px;padding:14px 18px;font-size:15px;font-weight:650;background:#e8e9ee;color:#171820}
+button.secondary{background:#292d38;color:#fff;border:1px solid #414653}
+.chat{background:#1b1e27;border:1px solid #343744;border-radius:22px;padding:14px;margin-top:12px}
+#messages{height:180px;overflow:auto;color:#e7e8ee;font-size:14px;line-height:1.45}
+form{display:flex;gap:8px;margin-top:10px}
+input{min-width:0;flex:1;background:#101218;border:1px solid #414653;border-radius:14px;padding:13px;color:white;font-size:15px}
+.note{font-size:12px;color:#a8adba;line-height:1.4;margin:14px 4px}
+</style>
+</head>
+
+<body>
+<header>
+<span>AI Companion</span>
+<span style="font-size:12px;color:#aeb3c0">AI</span>
+</header>
+
+<main>
+<section class="stage">
+<div class="tag">Rozmowa</div>
+<img id="avatar" alt="Wybrane zdjęcie awatara">
+<div class="placeholder" id="placeholder">
+<div class="face">👩🏻</div>
+<b>Twoja rozmówczyni AI</b>
+<p>Dodaj zdjęcie, aby ustawić awatar.</p>
+</div>
+</section>
+
+<div class="controls">
+<label>
+<input id="photo" type="file" accept="image/*" hidden>
+<button class="secondary" type="button" onclick="document.getElementById('photo').click()">Dodaj zdjęcie</button>
+</label>
+<button id="voice" type="button">🎙️ Mów</button>
+</div>
+
+<section class="chat">
+<div id="messages">Cześć! Jestem Twoją rozmówczynią AI. O czym porozmawiamy?</div>
+<form id="chatForm">
+<input id="message" placeholder="Napisz wiadomość…" autocomplete="off">
+<button type="submit">Wyślij</button>
+</form>
+</section>
+
+<p class="note">Rozmowa AI jest połączona z Gemini. Głos i animacja twarzy wymagają osobnej konfiguracji.</p>
+</main>
+
+<script>
+const photo=document.getElementById('photo');
+const avatar=document.getElementById('avatar');
+const placeholder=document.getElementById('placeholder');
+const messages=document.getElementById('messages');
+const input=document.getElementById('message');
+const chatForm=document.getElementById('chatForm');
+
+photo.addEventListener('change',()=>{
+ const f=photo.files[0];
+ if(!f)return;
+ avatar.src=URL.createObjectURL(f);
+ avatar.style.display='block';
+ placeholder.style.display='none';
+});
+
+function escapeHtml(s){
+ return s.replace(/[&<>"']/g,c=>({
+ '&':'&amp;',
+ '<':'&lt;',
+ '>':'&gt;',
+ '"':'&quot;',
+ "'":'&#39;'
+ }[c]));
+}
+
+chatForm.addEventListener('submit',async e=>{
+ e.preventDefault();
+
+ const message=input.value.trim();
+ if(!message)return;
+
+ messages.innerHTML+='<p><b>Ty:</b> '+escapeHtml(message)+'</p>';
+ input.value='';
+
+ const loading=document.createElement('p');
+ loading.innerHTML='<b>AI:</b> Piszę odpowiedź...';
+ messages.appendChild(loading);
+ messages.scrollTop=messages.scrollHeight;
+
+ try{
+  const response=await fetch('/api/chat',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({message})
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   loading.innerHTML='<b>AI:</b> '+escapeHtml(data.error||'Wystąpił błąd.');
+  }else{
+   loading.innerHTML='<b>AI:</b> '+escapeHtml(data.reply||'Brak odpowiedzi.');
+  }
+
+ }catch(error){
+  loading.innerHTML='<b>AI:</b> Nie udało się połączyć z serwerem.';
+ }
+
+ messages.scrollTop=messages.scrollHeight;
+});
+
+document.getElementById('voice').addEventListener('click',()=>{
+ if(!('webkitSpeechRecognition'in window)&&!('SpeechRecognition'in window)){
+  alert('Rozpoznawanie mowy nie jest dostępne w tej przeglądarce.');
+  return;
+ }
+
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const r=new R();
+ r.lang='pl-PL';
+ r.onresult=e=>{
+  input.value=e.results[0][0].transcript;
+ };
+ r.start();
+});
+
+if('serviceWorker'in navigator){
+ navigator.serviceWorker.register('./sw.js');
+}
+</script>
+</body>
+</html>
