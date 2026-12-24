@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<link rel="manifest" href="manifest.webmanifest">
+<title>AI Companion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111318;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:18px 20px;font-weight:700;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+main{max-width:520px;margin:auto;padding:8px 16px 30px}
+.stage{height:58vh;min-height:360px;max-height:620px;background:linear-gradient(145deg,#282b35,#171922);border:1px solid #343744;border-radius:28px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+#avatar{width:100%;height:100%;object-fit:cover;display:none}
+.placeholder{text-align:center;padding:24px;color:#c5c8d2}.placeholder .face{font-size:76px;margin-bottom:12px}
+.tag{position:absolute;left:14px;top:14px;background:#0009;padding:8px 12px;border-radius:20px;font-size:12px}
+.controls{display:flex;gap:10px;justify-content:center;margin:16px 0}
+button{border:0;border-radius:18px;padding:14px 18px;font-size:15px;font-weight:650;background:#e8e9ee;color:#171820}
+button.secondary{background:#292d38;color:#fff;border:1px solid #414653}
+.chat{background:#1b1e27;border:1px solid #343744;border-radius:22px;padding:14px;margin-top:12px}
+#messages{height:120px;overflow:auto;color:#e7e8ee;font-size:14px;line-height:1.45}
+form{display:flex;gap:8px;margin-top:10px}input{min-width:0;flex:1;background:#101218;border:1px solid #414653;border-radius:14px;padding:13px;color:white;font-size:15px}
+.note{font-size:12px;color:#a8adba;line-height:1.4;margin:14px 4px}
+</style>
+</head>
+<body>
+<header><span>AI Companion</span><span style="font-size:12px;color:#aeb3c0">DEMO</span></header>
+<main>
+<section class="stage">
+<div class="tag">Rozmowa</div>
+<img id="avatar" alt="Wybrane zdjęcie awatara">
+<div class="placeholder" id="placeholder"><div class="face">👩🏻</div><b>Twoja rozmówczyni AI</b><p>Dodaj zdjęcie, aby ustawić awatar.</p></div>
+</section>
+<div class="controls">
+<label><input id="photo" type="file" accept="image/*" hidden><button class="secondary" type="button" onclick="document.getElementById('photo').click()">Dodaj zdjęcie</button></label>
+<button id="voice" type="button">🎙️ Mów</button>
+</div>
+<section class="chat">
+<div id="messages">Witaj! To ekran demonstracyjny aplikacji. Możesz wpisać wiadomość poniżej.</div>
+<form id="chatForm"><input id="message" placeholder="Napisz wiadomość…" autocomplete="off"><button type="submit">Wyślij</button></form>
+</section>
+<p class="note">To na razie demonstracyjny interfejs. Nie ma jeszcze podłączonego modelu AI, prawdziwego głosu rozmówczyni ani animacji twarzy. Te funkcje wymagają dalszej konfiguracji usług.</p>
+</main>
+<script>
+const photo=document.getElementById('photo'), avatar=document.getElementById('avatar'), placeholder=document.getElementById('placeholder');
+photo.addEventListener('change',()=>{const f=photo.files[0];if(!f)return;avatar.src=URL.createObjectURL(f);avatar.style.display='block';placeholder.style.display='none'});
+const messages=document.getElementById('messages');
+document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('message');if(!input.value.trim())return;messages.innerHTML += '<p><b>Ty:</b> '+escapeHtml(input.value)+'</p><p><b>AI:</b> To wersja demonstracyjna — odpowiedzi AI zostaną podłączone w kolejnym etapie.</p>';messages.scrollTop=messages.scrollHeight;input.value=''});
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.getElementById('voice').addEventListener('click',()=>{if(!('webkitSpeechRecognition'in window)&&!('SpeechRecognition'in window)){alert('Rozpoznawanie mowy nie jest dostępne w tej przeglądarce.');return}const R=window.SpeechRecognition||window.webkitSpeechRecognition;const r=new R();r.lang='pl-PL';r.onresult=e=>{document.getElementById('message').value=e.results[0][0].transcript};r.start()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');
+</script>
+</body></html>
